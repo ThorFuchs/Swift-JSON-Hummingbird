@@ -20,6 +20,6 @@ Keep exact number spellings and Unicode key spellings when they matter. Never in
 
 ## Releases
 
-The major version tracks the Hummingbird major (ADR 0002). The maintainer tags releases from `main` as plain SemVer tags without a `v` prefix. Before a tag: CI is green on `main`, the "Unreleased" changelog section gets the version and date, and the README's status line is updated.
+The major version tracks the Hummingbird major (ADR 0002): `1.x` is Hummingbird 2, released as `1.0.0-beta.N` until the adapter is on Swift-JSON 2.0. The maintainer tags releases from `main` as plain SemVer tags without a `v` prefix. Before a tag: CI is green on `main`, the "Unreleased" changelog section gets the version and date, and the README's status line is updated.
 
 Changes to public API, dependencies or supported platforms need a short ADR in `Documentation/Decisions/`.

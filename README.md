@@ -6,7 +6,7 @@
 
 It does not replace Hummingbird's default coder. You opt in per request context, and you can switch back at any time.
 
-> **Status:** pre-release, not tagged yet. CI tests on Linux (x86_64, arm64) and builds on macOS with Swift 6.4, Swift-JSON 1.13.0 or later and Hummingbird 2.29.0 or later. The sibling package for Vapor is [Swift-JSON-Vapor](https://github.com/ThorFuchs/Swift-JSON-Vapor).
+> **Status:** pre-release; the first tag will be `1.0.0-beta.1`. `1.0.0` follows once the adapter is on Swift-JSON 2.0. CI tests on Linux (x86_64, arm64) and builds on macOS with Swift 6.4, Swift-JSON 1.13.0 or later and Hummingbird 2.29.0 or later. The sibling package for Vapor is [Swift-JSON-Vapor](https://github.com/ThorFuchs/Swift-JSON-Vapor).
 
 ## Requirements
 
@@ -23,7 +23,7 @@ iOS, tvOS, watchOS and visionOS are out of scope: this is a server package. The 
 ## Installation
 
 ```swift
-.package(url: "https://github.com/ThorFuchs/Swift-JSON-Hummingbird.git", branch: "main"),   // until the first tag
+.package(url: "https://github.com/ThorFuchs/Swift-JSON-Hummingbird.git", from: "1.0.0-beta.1"),
 ```
 
 Then add the product to your target:
@@ -131,7 +131,7 @@ The adapter is about exactness and validation, not speed. [`Benchmarks`](Benchma
 
 ## Versioning
 
-The package follows [Semantic Versioning](https://semver.org). Its major version tracks the Hummingbird major, as [Swift-JSON-Vapor](https://github.com/ThorFuchs/Swift-JSON-Vapor) does for Vapor; see [ADR 0002](Documentation/Decisions/0002-release-lines.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+The package follows [Semantic Versioning](https://semver.org). Its major version tracks the Hummingbird major, as [Swift-JSON-Vapor](https://github.com/ThorFuchs/Swift-JSON-Vapor) does for Vapor; see [ADR 0002](Documentation/Decisions/0002-release-lines.md). `1.x` is Hummingbird 2. Until the adapter has moved to Swift-JSON 2.0, releases are `1.0.0-beta.N`, and a new beta may break the API. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Development
 
