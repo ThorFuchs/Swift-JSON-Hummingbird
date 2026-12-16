@@ -1,0 +1,5 @@
+{
+  "name": "Reference Book",
+  "price": 0.1,
+  "tags": ["swift", "json", "hummingbird"]
+}
