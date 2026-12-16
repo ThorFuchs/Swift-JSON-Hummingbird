@@ -2,28 +2,43 @@
 import Hummingbird
 import JSON
 
-/// Returns exact JSON over HTTP without an intermediate Foundation object graph.
+/// A `200 OK` response that writes an exact JSON value.
+///
+/// Return it from a handler to send a Swift-JSON `JSON` value without going
+/// through `Codable` or Foundation. Large integers, long decimals and Unicode
+/// keys are written exactly.
+///
+/// ```swift
+/// router.post("echo") { request, context -> JSONHummingbirdResponse in
+///     JSONHummingbirdResponse(try await request.parseExactJSON(context: context))
+/// }
+/// ```
+///
+/// It works with every request context, including Hummingbird's `BasicRequestContext`.
 public struct JSONHummingbirdResponse: ResponseGenerator, Sendable {
-    /// Exact value owned by this response; no model projection is performed.
+    /// The value to send.
     public let value: JSON
-    /// Writer policy used to prepare the complete response bytes.
+    /// The settings used to write ``value``.
     public let codec: JSONHummingbirdCodec
 
-    /// Prepares an exact response; serialization occurs when Hummingbird asks for the response.
+    /// Creates a response. The value is written when Hummingbird asks for the response.
     /// - Parameters:
-    ///   - value: Exact JSON value to return.
-    ///   - codec: Complete-buffer serialization and cancellation policy.
+    ///   - value: The value to send.
+    ///   - codec: The settings used to write it, including the writing limits.
     public init(_ value: JSON, codec: JSONHummingbirdCodec = .init()) {
         self.value = value
         self.codec = codec
     }
 
-    /// Serializes completely and checks cancellation before building a `200 OK` JSON response.
+    /// Writes the value and builds the response.
+    ///
+    /// The whole body is written before the response is created. The response has
+    /// `Content-Type: application/json; charset=utf-8` and a `Content-Length`.
     /// - Parameters:
-    ///   - request: The request being answered; no request metadata is injected.
-    ///   - context: Hummingbird request context; not read.
-    /// - Returns: A complete response with `application/json; charset=utf-8`.
-    /// - Throws: Writing/resource failures or cancellation before the response exists.
+    ///   - request: The request being answered. Not read.
+    ///   - context: The request context. Not read.
+    /// - Returns: The complete response.
+    /// - Throws: `JSONFailure` when a writing limit is exceeded, or `CancellationError`.
     public func response(from request: Request, context: some RequestContext) throws -> Response {
         try Task.checkCancellation()
         let bytes = try codec.serialize(value)

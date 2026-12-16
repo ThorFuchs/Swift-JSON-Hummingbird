@@ -2,32 +2,46 @@
 import Hummingbird
 import JSON
 
-/// A request body that Swift-JSON rejected, with the HTTP status Hummingbird should answer.
+/// A request body that Swift-JSON rejected, answered with a 4xx status.
 ///
-/// `Request.parseExactJSON(context:using:)` and ``JSONHummingbirdCoder`` throw this
-/// error instead of a bare `JSONFailure`, so Hummingbird's error handling answers a
-/// client mistake with a 4xx status, as it does for its default `JSONDecoder`:
+/// ``HummingbirdCore/Request/parseExactJSON(context:using:)`` and ``JSONHummingbirdCoder`` throw
+/// this error instead of Swift-JSON's `JSONFailure`. Because it is an
+/// `HTTPResponseError`, Hummingbird turns it into a proper client error instead
+/// of `500 Internal Server Error`:
 ///
-/// - `413 Content Too Large` when the body exceeds the parser's `inputBytes` limit,
-/// - `500 Internal Server Error` when the configured limits themselves are invalid,
-/// - `400 Bad Request` for every other rejection (syntax, invalid UTF-8,
-///   duplicate keys, other parser limits, unrepresentable numbers).
+/// | Cause | Status |
+/// |---|---|
+/// | Body larger than the parser's `inputBytes` limit | `413 Content Too Large` |
+/// | The configured limits themselves are invalid | `500 Internal Server Error` |
+/// | Anything else: syntax, invalid UTF-8, duplicate keys, other limits | `400 Bad Request` |
 ///
-/// A body larger than the context's `maxUploadSize` is rejected by Hummingbird
-/// itself with `413` before Swift-JSON sees it.
+/// A body larger than the context's `maxUploadSize` never reaches Swift-JSON;
+/// Hummingbird rejects it with `413` itself.
 ///
-/// The response body is `{"error":{"message":…}}` like Hummingbird's `HTTPError`;
-/// the message names only the failure code, never the request body.
-/// Inspect ``failure`` when your host needs its own error policy.
+/// The response body has Hummingbird's `HTTPError` shape,
+/// `{"error":{"message":"Invalid JSON request body (duplicateKey)."}}`.
+/// The message names the failure code, never the request content.
+///
+/// To apply your own policy, catch the error and inspect ``failure``:
+///
+/// ```swift
+/// do {
+///     let value = try await request.parseExactJSON(context: context)
+/// } catch let error as JSONHummingbirdRequestError where error.failure.category == .resource {
+///     throw HTTPError(.tooManyRequests)
+/// }
+/// ```
 public struct JSONHummingbirdRequestError: HTTPResponseError, Equatable, Sendable {
-    /// The Swift-JSON failure that rejected the request body.
+    /// The Swift-JSON failure that rejected the body.
     public let failure: JSONFailure
 
     /// Wraps a Swift-JSON failure raised while reading a request body.
+    /// - Parameter failure: The failure Swift-JSON threw.
     public init(_ failure: JSONFailure) {
         self.failure = failure
     }
 
+    /// The HTTP status Hummingbird answers with: 413, 500 or 400, as in the table above.
     public var status: HTTPResponse.Status {
         switch failure.category {
         case .configuration:
@@ -39,7 +53,7 @@ public struct JSONHummingbirdRequestError: HTTPResponseError, Equatable, Sendabl
         }
     }
 
-    /// Client-safe message; contains no request bytes.
+    /// A message that is safe to show to the client. It never contains request content.
     public var reason: String {
         switch failure.category {
         case .configuration:
@@ -52,11 +66,21 @@ public struct JSONHummingbirdRequestError: HTTPResponseError, Equatable, Sendabl
         }
     }
 
-    /// Stable machine-readable identifier, for example `json.syntax.unexpectedToken`.
+    /// A stable identifier for logs and metrics, `json.<category>.<code>`,
+    /// for example `json.syntax.duplicateKey`.
     public var identifier: String {
         "json.\(failure.category.rawValue).\(failure.code.rawValue)"
     }
 
+    /// Builds the error response: ``status`` with `{"error":{"message":…}}` holding ``reason``.
+    ///
+    /// Hummingbird calls this when the error leaves a handler. The body is
+    /// written by the context's response encoder, as for Hummingbird's `HTTPError`.
+    /// - Parameters:
+    ///   - request: The request being answered.
+    ///   - context: The request context whose response encoder writes the body.
+    /// - Returns: The error response.
+    /// - Throws: Errors from the context's response encoder.
     public func response(from request: Request, context: some RequestContext) throws -> Response {
         try HTTPError(status, message: reason).response(from: request, context: context)
     }

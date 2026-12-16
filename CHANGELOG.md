@@ -4,6 +4,16 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## Unreleased
 
+### Documentation
+
+- Every public symbol documented in plain language, with examples.
+- DocC catalog with six guides: getting started, choosing a request context, exact JSON, JSON Schema, errors and limits, and coming from Swift-JSON-Vapor.
+- `Scripts/build-docs.sh` builds the DocC site with warnings as errors; the Documentation workflow checks it on pull requests and publishes it to GitHub Pages from `main`.
+- Tests that compile and check the documentation's examples.
+- README rewritten: badges, a comparison with Hummingbird's default coder, features and links to the documentation.
+
+## 1.0.0-beta.1 - 2026-12-16
+
 ### Added
 
 - `JSONHummingbirdCoder`: Hummingbird 2 `RequestDecoder` and `ResponseEncoder` on Swift-JSON.

@@ -1,29 +1,42 @@
 // SPDX-License-Identifier: Apache-2.0
 import Hummingbird
 
-/// A basic request context that decodes and encodes `application/json` with Swift-JSON.
+/// A ready-made request context that reads and writes JSON with Swift-JSON.
 ///
-/// Equivalent to Hummingbird's `BasicRequestContext` with ``JSONHummingbirdCoder``
-/// using default limits. If you need your own codec limits or more context
-/// state, declare your own context and return a configured coder:
+/// It is Hummingbird's `BasicRequestContext` with ``JSONHummingbirdCoder`` as
+/// request decoder and response encoder, using the default codec:
+///
+/// ```swift
+/// let router = Router(context: JSONHummingbirdRequestContext.self)
+/// router.post("items") { request, context -> Item in
+///     try await request.decode(as: Item.self, context: context)
+/// }
+/// ```
+///
+/// To use your own limits, or to store more per-request state such as an
+/// authenticated user, declare your own context and return a configured coder:
 ///
 /// ```swift
 /// struct AppContext: RequestContext {
+///     static let codec = JSONHummingbirdCodec(parsing: .init(limits: .balanced))
 ///     var coreContext: CoreRequestContextStorage
 ///     init(source: ApplicationRequestContextSource) { coreContext = .init(source: source) }
-///     var requestDecoder: JSONHummingbirdCoder { .init(codec: AppCodec.shared) }
-///     var responseEncoder: JSONHummingbirdCoder { .init(codec: AppCodec.shared) }
+///     var requestDecoder: JSONHummingbirdCoder { .init(codec: Self.codec) }
+///     var responseEncoder: JSONHummingbirdCoder { .init(codec: Self.codec) }
 /// }
 /// ```
 public struct JSONHummingbirdRequestContext: RequestContext {
+    /// Hummingbird's per-request storage: logger, route parameters and endpoint path.
     public var coreContext: CoreRequestContextStorage
 
+    /// Creates the context for one request. Hummingbird calls this; you don't need to.
+    /// - Parameter source: What Hummingbird knows about the connection, such as its logger.
     public init(source: ApplicationRequestContextSource) {
         self.coreContext = .init(source: source)
     }
 
-    /// Swift-JSON request decoder with default limits.
+    /// Decodes request bodies with Swift-JSON's default settings.
     public var requestDecoder: JSONHummingbirdCoder { .init() }
-    /// Swift-JSON response encoder with default limits.
+    /// Encodes responses with Swift-JSON's default settings.
     public var responseEncoder: JSONHummingbirdCoder { .init() }
 }

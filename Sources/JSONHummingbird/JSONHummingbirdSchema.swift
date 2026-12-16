@@ -1,69 +1,112 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
+import Hummingbird
 import JSON
 import JSONSchema
-import Hummingbird
 
-/// A compiled, immutable, offline Draft 2020-12 schema plan.
+/// A JSON Schema (Draft 2020-12), compiled once and used to check request bodies.
 ///
-/// Compile once at application startup; validation of each JSON value owns
-/// independent evaluation state and finite quota accounting.
+/// Compile the schema at application startup, then check each request's exact
+/// value. A body that does not match is answered with `422 Unprocessable Content`:
+///
+/// ```swift
+/// let schema = try JSONHummingbirdSchema(source: #"{"type":"object","required":["id"]}"#)
+///
+/// router.post("items") { request, context -> JSONHummingbirdResponse in
+///     let value = try await request.parseExactJSON(context: context)
+///     try schema.requireValid(value)
+///     return JSONHummingbirdResponse(value)
+/// }
+/// ```
+///
+/// Schemas are resolved offline. A `$ref` to a remote URL is never fetched;
+/// compiling such a schema fails instead.
+///
+/// A compiled schema is immutable and can be shared between requests and tasks.
+/// Each validation has its own finite limits.
 public struct JSONHummingbirdSchema: Sendable {
-    /// Immutable plan compiled through the public offline Swift-JSON interface.
+    /// The compiled schema.
     public let plan: CompiledJSONSchema
-    /// Schema compilation/evaluation policy; each operation owns a separate meter.
+    /// Limits and options for compiling the schema and validating values.
     public let options: JSONSchemaOptions
 
-    /// Compiles an already admitted document for independent later evaluations.
+    /// Compiles a schema document.
+    ///
+    /// Use this initializer when you need your own limits for reading the schema
+    /// document itself; prepare the `JSONSchemaDocument` with them first.
     /// - Parameters:
-    ///   - document: Schema document prepared under its explicit admission policy.
-    ///   - options: Compilation and evaluation policies, each with independent limits.
-    /// - Throws: Native schema compilation, resource, configuration or cancellation failures.
+    ///   - document: The schema document to compile.
+    ///   - options: Limits and options for compiling and validating.
+    /// - Throws: `JSONSchemaCompilationFailure` for an invalid or unsupported schema
+    ///   (including references that cannot be resolved offline), `JSONFailure` when
+    ///   a limit is exceeded, or `CancellationError`.
     public init(document: JSONSchemaDocument, options: JSONSchemaOptions = .init()) throws {
         self.plan = try JSONSchemaCompiler(options: options).compile(document)
         self.options = options
     }
 
-    /// Parses and admits the source under the engine's default balanced profiles.
-    /// `options` controls compilation and evaluation, each with its own meter.
-    /// For explicit admission limits, prepare a JSONSchemaDocument separately.
+    /// Parses and compiles a schema from JSON text.
+    ///
+    /// The text is read with Swift-JSON's default limits. `options` applies to
+    /// compiling and validating only; for other limits on reading the schema,
+    /// use ``init(document:options:)``.
     /// - Parameters:
-    ///   - source: Complete JSON schema text; no implicit external resource lookup occurs.
-    ///   - options: Compilation/evaluation policy; does not override source/document admission limits.
-    /// - Throws: Source syntax, document admission, compilation, resource or cancellation failures.
+    ///   - source: The schema as JSON text.
+    ///   - options: Limits and options for compiling and validating.
+    /// - Throws: `JSONFailure` for invalid JSON or an exceeded limit,
+    ///   `JSONSchemaCompilationFailure` for an invalid or unsupported schema, or `CancellationError`.
     public init(source: String, options: JSONSchemaOptions = .init()) throws {
         let raw = try JSONParser().parse(source)
         try self.init(document: JSONSchemaDocument(raw), options: options)
     }
 
-    /// An ordinary false verdict is not an operational exception.
-    /// - Parameter value: Exact instance to validate with independent evaluation state.
-    /// - Returns: The public native validation result when evaluation completes.
-    /// - Throws: Evaluation/resource/configuration/cancellation failures rather than a false verdict.
+    /// Validates a value and returns the result.
+    ///
+    /// A value that does not match is a normal result with `isValid == false`,
+    /// not an error.
+    /// - Parameter value: The value to check.
+    /// - Returns: The validation result.
+    /// - Throws: `JSONSchemaEvaluationFailure` when the schema cannot be evaluated
+    ///   (for example an endless `$ref` loop), `JSONFailure` when a limit is exceeded,
+    ///   or `CancellationError`. These are server-side problems, not a mismatch.
     public func validate(_ value: JSON) throws -> JSONValidationResult {
         try plan.validate(value, options: options)
     }
 
-    /// The error intentionally exposes no raw input or schema detail to an HTTP client.
-    /// - Parameter value: Exact instance that must receive a completed valid verdict.
-    /// - Throws: `JSONHummingbirdSchemaError.invalid` for completed false; native operational failures propagate.
+    /// Validates a value and throws ``JSONHummingbirdSchemaError/invalid`` when it does not match.
+    ///
+    /// Hummingbird answers that error with `422 Unprocessable Content`. The answer
+    /// reveals neither the schema nor the value.
+    /// - Parameter value: The value to check.
+    /// - Throws: ``JSONHummingbirdSchemaError/invalid`` when the value does not match,
+    ///   or the errors of ``validate(_:)`` when validation itself fails.
     public func requireValid(_ value: JSON) throws {
         guard try validate(value).isValid else { throw JSONHummingbirdSchemaError.invalid }
     }
 }
 
-/// A request value that completed schema evaluation with a false verdict.
+/// A request body that does not match its JSON Schema.
 ///
-/// Hummingbird answers it with `422 Unprocessable Content`. The reason does not
-/// reveal the schema or the value.
+/// Hummingbird answers it with `422 Unprocessable Content` and
+/// `{"error":{"message":"JSON request body does not match the schema."}}`.
+/// The message reveals neither the schema nor the value.
 public enum JSONHummingbirdSchemaError: HTTPResponseError, Sendable, Equatable {
-    /// The evaluator completed and returned false, distinct from a thrown operational failure.
+    /// Validation finished, and the value does not match the schema.
     case invalid
 
+    /// Always `422 Unprocessable Content`.
     public var status: HTTPResponse.Status { .unprocessableContent }
+    /// A message that is safe to show to the client.
     public var reason: String { "JSON request body does not match the schema." }
+    /// A stable identifier for logs and metrics: `json.schema.invalid`.
     public var identifier: String { "json.schema.invalid" }
 
+    /// Builds the error response: `422` with `{"error":{"message":…}}` holding ``reason``.
+    /// - Parameters:
+    ///   - request: The request being answered.
+    ///   - context: The request context whose response encoder writes the body.
+    /// - Returns: The error response.
+    /// - Throws: Errors from the context's response encoder.
     public func response(from request: Request, context: some RequestContext) throws -> Response {
         try HTTPError(status, message: reason).response(from: request, context: context)
     }

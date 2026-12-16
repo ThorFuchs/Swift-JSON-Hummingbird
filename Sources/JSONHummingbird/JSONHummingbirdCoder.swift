@@ -3,31 +3,50 @@ import Foundation
 import Hummingbird
 import JSON
 
-/// Opt-in Hummingbird 2 request decoder and response encoder for `application/json`.
+/// Hummingbird's JSON request decoder and response encoder, backed by Swift-JSON.
 ///
-/// Use it as the `requestDecoder` and `responseEncoder` of your request context,
-/// or use ``JSONHummingbirdRequestContext``. Handlers then decode and return
-/// `Codable` models as usual. For exact untyped JSON, prefer
-/// `Request.parseExactJSON(context:using:)` and ``JSONHummingbirdResponse``:
-/// neither passes through arbitrary Swift value representations.
+/// Hummingbird asks the request context for a `requestDecoder` when a handler
+/// calls `request.decode(as:context:)`, and for a `responseEncoder` when a
+/// handler returns a `ResponseEncodable` value. Return a `JSONHummingbirdCoder`
+/// from both to route all `Codable` JSON through Swift-JSON:
+///
+/// ```swift
+/// struct AppContext: RequestContext {
+///     var coreContext: CoreRequestContextStorage
+///     init(source: ApplicationRequestContextSource) { coreContext = .init(source: source) }
+///     var requestDecoder: JSONHummingbirdCoder { .init() }
+///     var responseEncoder: JSONHummingbirdCoder { .init() }
+/// }
+/// ```
+///
+/// ``JSONHummingbirdRequestContext`` is a ready-made context that does exactly this.
+///
+/// For routes that must keep numbers and keys exactly as sent, skip `Codable`
+/// and use ``HummingbirdCore/Request/parseExactJSON(context:using:)`` with ``JSONHummingbirdResponse``.
 public struct JSONHummingbirdCoder: RequestDecoder, ResponseEncoder, Sendable {
-    /// Immutable exact codec and model strategies reused with independent call state.
+    /// The parsing, writing and `Codable` settings this coder uses.
     public let codec: JSONHummingbirdCodec
 
-    /// Creates an opt-in coder with explicit codec policies.
-    /// - Parameter codec: Parsing, writing and typed conversion configuration.
+    /// Creates a coder.
+    /// - Parameter codec: The Swift-JSON settings to use. The default uses balanced limits and ISO-8601 dates.
     public init(codec: JSONHummingbirdCodec = .init()) {
         self.codec = codec
     }
 
-    /// Collects the body up to the context's `maxUploadSize`, then projects it to the requested model.
+    /// Reads the complete request body and decodes it into a model.
+    ///
+    /// Hummingbird calls this from `request.decode(as:context:)`. The body is
+    /// collected up to the context's `maxUploadSize`; a larger body is answered
+    /// by Hummingbird with `413 Content Too Large`.
+    ///
     /// - Parameters:
-    ///   - type: Requested type defining the model's representable domain.
-    ///   - request: The request whose complete body is decoded.
-    ///   - context: Supplies Hummingbird's body size limit (`maxUploadSize`, 413 when exceeded).
-    /// - Returns: The requested model under the codec's explicit strategies.
-    /// - Throws: ``JSONHummingbirdRequestError`` when Swift-JSON rejects the body, `DecodingError`
-    ///   when it does not fit `Model` (Hummingbird answers both with 4xx), or `CancellationError`.
+    ///   - type: The model type. It decides which values fit.
+    ///   - request: The request to read.
+    ///   - context: The request context; its `maxUploadSize` limits the body.
+    /// - Returns: The decoded model.
+    /// - Throws: ``JSONHummingbirdRequestError`` when Swift-JSON rejects the body
+    ///   (400 or 413), `DecodingError` when it does not fit `Model` (Hummingbird
+    ///   answers 400), Hummingbird's body errors, or `CancellationError`.
     public func decode<Model: Decodable>(
         _ type: Model.Type,
         from request: Request,
@@ -38,13 +57,18 @@ public struct JSONHummingbirdCoder: RequestDecoder, ResponseEncoder, Sendable {
         return try JSONHummingbirdRequestError.wrapping { try codec.decode(type, from: buffer) }
     }
 
-    /// Serializes the model completely before building a `200 OK` JSON response.
+    /// Encodes a value as a `200 OK` JSON response.
+    ///
+    /// The whole body is written before the response is created, so a failure
+    /// never produces a half-written response. The response has
+    /// `Content-Type: application/json; charset=utf-8` and a `Content-Length`.
+    ///
     /// - Parameters:
-    ///   - value: The model to encode through the native JSON value encoder.
-    ///   - request: The request that produced the value; not read.
-    ///   - context: Hummingbird request context; not read.
-    /// - Returns: A complete response with `application/json; charset=utf-8`.
-    /// - Throws: Model/callback, resource, writing or cancellation failures.
+    ///   - value: The value a handler returned.
+    ///   - request: The request being answered. Not read.
+    ///   - context: The request context. Not read.
+    /// - Returns: The complete response.
+    /// - Throws: `EncodingError`, `JSONFailure` when a limit is exceeded, or `CancellationError`.
     public func encode(_ value: some Encodable, from request: Request, context: some RequestContext) throws -> Response {
         let bytes = try codec.encode(value)
         try Task.checkCancellation()
