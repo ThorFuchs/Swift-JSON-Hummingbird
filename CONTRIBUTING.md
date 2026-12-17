@@ -15,7 +15,7 @@ Keep exact number spellings and Unicode key spellings when they matter. Never in
 
 1. Branch from `main` and open a pull request.
 2. Add or update a Swift Testing test for any behavior change.
-3. Run `swift build` and `swift test`. CI runs the tests on Linux and builds the package and its tests on macOS.
+3. Run `swift build`, `swift test` and `Scripts/build-docs.sh` (DocC, warnings are errors). CI runs the tests on Linux and builds the package and its tests on macOS.
 4. Update `CHANGELOG.md` under "Unreleased".
 
 ## Releases

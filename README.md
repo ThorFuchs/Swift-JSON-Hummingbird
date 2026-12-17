@@ -1,40 +1,43 @@
 # Swift-JSON-Hummingbird
 
-**An opt-in JSON request decoder and response encoder for Hummingbird 2, built on [Swift-JSON](https://github.com/ThorFuchs/Swift-JSON).**
+[![CI](https://github.com/ThorFuchs/Swift-JSON-Hummingbird/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-JSON-Hummingbird/actions/workflows/ci.yml)
+[![Documentation](https://github.com/ThorFuchs/Swift-JSON-Hummingbird/actions/workflows/docs.yml/badge.svg?branch=main)](https://thorfuchs.github.io/Swift-JSON-Hummingbird/documentation/jsonhummingbird/)
+[![Release 1.0.0-beta.1](https://img.shields.io/badge/release-1.0.0--beta.1-orange)](https://github.com/ThorFuchs/Swift-JSON-Hummingbird/tags)
+[![Swift 6.4+](https://img.shields.io/badge/Swift-6.4%2B-F05138?logo=swift&logoColor=white)](#requirements)
+[![Hummingbird 2](https://img.shields.io/badge/Hummingbird-2-555)](https://github.com/hummingbird-project/hummingbird)
+[![Linux | macOS 15+](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%2015%2B-555)](#requirements)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-`JSONHummingbird` lets a Hummingbird application use Swift-JSON for `application/json` request and response bodies. It keeps decimal numbers exact, preserves Unicode key identity, rejects duplicate keys and enforces finite parsing and writing limits. It can also validate request bodies against an offline JSON Schema (Draft 2020-12).
+**Exact, strict JSON for [Hummingbird 2](https://github.com/hummingbird-project/hummingbird), built on [Swift-JSON](https://github.com/ThorFuchs/Swift-JSON).**
 
-It does not replace Hummingbird's default coder. You opt in per request context, and you can switch back at any time.
+`JSONHummingbird` replaces Hummingbird's Foundation JSON coder for the routes you choose. Numbers keep every digit, Unicode keys keep their identity, duplicate keys are rejected, every stage has finite limits, and request bodies can be checked against an offline JSON Schema. Rejected bodies get a 400, 413 or 422, never a 500.
 
-> **Status:** pre-release; the first tag will be `1.0.0-beta.1`. `1.0.0` follows once the adapter is on Swift-JSON 2.0. CI tests on Linux (x86_64, arm64) and builds on macOS with Swift 6.4, Swift-JSON 1.13.0 or later and Hummingbird 2.29.0 or later. The sibling package for Vapor is [Swift-JSON-Vapor](https://github.com/ThorFuchs/Swift-JSON-Vapor).
+[Documentation](https://thorfuchs.github.io/Swift-JSON-Hummingbird/documentation/jsonhummingbird/) · [Getting started](#quick-start) · [Example server](Examples/HummingbirdServer) · [Changelog](CHANGELOG.md) · [Vapor sibling](https://github.com/ThorFuchs/Swift-JSON-Vapor)
 
-## Requirements
+## Why
 
-| | |
-|---|---|
-| Swift | 6.4, Swift 6 language mode |
-| Linux | Primary platform (x86_64, arm64) |
-| macOS | 15 or later (Swift-JSON's minimum) |
-| Swift-JSON | 1.13.0 or later 1.x |
-| Hummingbird | 2.29.0 or later 2.x |
+Hummingbird's default coder is Foundation's `JSONDecoder`. It is fast, but it turns every number into a Swift number type and quietly drops what a Swift dictionary cannot hold:
 
-iOS, tvOS, watchOS and visionOS are out of scope: this is a server package. The adapter enables none of Hummingbird's optional package traits; your application's own Hummingbird dependency decides which ones are on.
+| Request body | Foundation `JSONDecoder` (Hummingbird's default) | `JSONHummingbird` |
+|---|---|---|
+| `{"a":1,"a":2}` | accepted, the second value silently dropped | `400 Bad Request` |
+| `{"é":1,"e\u0301":2}` into `[String: Int]` | accepted, one key silently dropped | `400 Bad Request`; the exact path keeps both keys |
+| `{"id":9007199254740993}` | nearest `Double`, `9007199254740992` | exact `9007199254740993` on the exact path |
+| `{"price":0.10}` | nearest `Double` | exactly `0.10` on the exact path |
 
-## Installation
+Checked on Linux with Swift 6.4.4. A `Codable` model with a `Double` property still gets the nearest `Double` with either coder; the exact path is `request.parseExactJSON(context:)`.
+
+Use it where exact numbers or schema validation matter: money, identifiers, signed or forwarded payloads, public APIs. Hummingbird's default coder stays the faster choice for everything else (see [Performance](#performance)).
+
+## Quick start
 
 ```swift
+// Package.swift
 .package(url: "https://github.com/ThorFuchs/Swift-JSON-Hummingbird.git", from: "1.0.0-beta.1"),
-```
 
-Then add the product to your target:
-
-```swift
+// target dependencies
 .product(name: "JSONHummingbird", package: "Swift-JSON-Hummingbird"),
 ```
-
-## Use Swift-JSON for typed request and response bodies
-
-Hummingbird picks its JSON coder through the request context. Use the ready-made context:
 
 ```swift
 import Hummingbird
@@ -46,13 +49,26 @@ struct Product: ResponseCodable {
 }
 
 let router = Router(context: JSONHummingbirdRequestContext.self)
+
+// Codable models, through Swift-JSON
 router.post("products") { request, context -> Product in
     try await request.decode(as: Product.self, context: context)
 }
+
+// Exact values, no Codable
+router.post("echo") { request, context -> JSONHummingbirdResponse in
+    JSONHummingbirdResponse(try await request.parseExactJSON(context: context))
+}
+
 let app = Application(router: router)
+try await app.runService()
 ```
 
-Or keep your own context and return the coder from it, with your own limits:
+## Features
+
+### Typed models
+
+Hummingbird takes its JSON coder from the request context. `JSONHummingbirdRequestContext` is a ready-made one. With your own context, return `JSONHummingbirdCoder` from `requestDecoder` and `responseEncoder`, with your own limits:
 
 ```swift
 struct AppContext: RequestContext {
@@ -64,83 +80,85 @@ struct AppContext: RequestContext {
 }
 ```
 
-Your `Codable` models then go through Swift-JSON. The Swift type you decode into decides which values fit: an integer outside the target type's range, a number that overflows `Double` (such as `1e400`) or two keys that collapse into the same Swift `String` are decoding errors. A `Double` or `Float` property gets the nearest binary value, as with any `Codable` decoder; use the exact path below when that is not acceptable.
+The Swift type decides what fits. An integer out of range, `1e400` for a `Double`, or two keys that collapse into one Swift `String` are decoding errors, not silent changes. Dates are ISO-8601 by default, like Hummingbird's own coder.
 
-## Work with exact JSON values
+### Exact values
 
-Routes that must not lose precision can skip `Codable` entirely. This works with any request context:
+`request.parseExactJSON(context:)` returns Swift-JSON's `JSON` value, and `JSONHummingbirdResponse` sends one back. Neither goes through `Codable`, `Double` or Foundation. Both work with any request context, including `BasicRequestContext`, so you can keep Hummingbird's coder and use the exact path only where you need it.
 
-```swift
-import JSON
-import JSONHummingbird
-
-router.post("echo") { request, context -> JSONHummingbirdResponse in
-    let value: JSON = try await request.parseExactJSON(context: context)
-    return JSONHummingbirdResponse(value)
-}
-```
-
-## Validate against a JSON Schema
-
-Compile the schema once at startup, then validate each request:
+### JSON Schema validation
 
 ```swift
 let schema = try JSONHummingbirdSchema(source: #"{"type":"object","required":["id","price"]}"#)
 
-router.post("products/validated") { request, context -> JSONHummingbirdResponse in
+router.post("orders") { request, context -> JSONHummingbirdResponse in
     let value = try await request.parseExactJSON(context: context)
-    try schema.requireValid(value)   // throws JSONHummingbirdSchemaError.invalid on a false verdict
+    try schema.requireValid(value)          // 422 when it does not match
     return JSONHummingbirdResponse(value)
 }
 ```
 
-A failed validation is a different error from a resource limit, a syntax error or cancellation, so your host can answer each with the right status code. Schemas are resolved offline; nothing is fetched from the network.
+Draft 2020-12, compiled once at startup, resolved offline: remote `$ref`s are never fetched. A mismatch (422) stays distinct from a validation failure such as an exceeded limit (500).
 
-## Errors and status codes
-
-A rejected request body reaches the client as a 4xx answer through Hummingbird's normal error handling, as it does with Hummingbird's default coder. The body has Hummingbird's `HTTPError` shape, `{"error":{"message":"…"}}`:
+### Errors and status codes
 
 | Problem | Status |
 |---|---|
-| Malformed JSON, duplicate keys, invalid UTF-8, a parser limit | 400 Bad Request (`JSONHummingbirdRequestError`) |
-| Body larger than the context's `maxUploadSize` | 413 Content Too Large (Hummingbird) |
-| Body larger than the parser's `inputBytes` limit | 413 Content Too Large (`JSONHummingbirdRequestError`) |
-| Body does not fit the requested model | 400 Bad Request (Hummingbird maps `DecodingError`) |
-| Body fails the JSON Schema | 422 Unprocessable Content (`JSONHummingbirdSchemaError.invalid`) |
+| Malformed JSON, duplicate keys, invalid UTF-8, a parser limit | 400 Bad Request |
+| Body larger than the context's `maxUploadSize` (Hummingbird) or the parser's `inputBytes` limit | 413 Content Too Large |
+| Body does not fit the requested model | 400 Bad Request |
+| Body does not match the JSON Schema | 422 Unprocessable Content |
 
-Error messages never contain the request body or schema details. Need a different policy? Catch `JSONHummingbirdRequestError` and inspect its `failure`, or add your own middleware.
+Error bodies use Hummingbird's `HTTPError` shape, `{"error":{"message":"Invalid JSON request body (duplicateKey)."}}`, and never contain request content or schema details. `JSONHummingbirdRequestError.failure` keeps Swift-JSON's full failure for your own policy.
 
-## Limits
+### Limits
 
-Body collection uses the context's `maxUploadSize` (Hummingbird's default is 2 MiB). Parsing, model conversion, writing and schema evaluation each have their own finite Swift-JSON limits, configured through `JSONHummingbirdCodec`. These are logical limits, not CPU-time or memory guarantees. Your application still owns authentication and logging; the adapter never logs request bodies.
+Hummingbird collects at most `maxUploadSize` (2 MiB by default). Swift-JSON then applies finite limits with a separate budget for parsing, model conversion, writing and schema validation, all configured through `JSONHummingbirdCodec` and `JSONSchemaOptions`. These are logical limits, not CPU-time or memory guarantees. The adapter never logs request bodies.
+
+## Documentation
+
+The [DocC documentation](https://thorfuchs.github.io/Swift-JSON-Hummingbird/documentation/jsonhummingbird/) has the full API reference and guides: getting started, choosing a request context, exact JSON, JSON Schema, errors and limits, and a name map for users of [Swift-JSON-Vapor](https://github.com/ThorFuchs/Swift-JSON-Vapor). Build it locally with `Scripts/build-docs.sh`.
 
 ## Example
 
-[`Examples/HummingbirdServer`](Examples/HummingbirdServer) is a small Hummingbird 2 server with exact, typed and schema-validated routes. Run it from its directory:
+[`Examples/HummingbirdServer`](Examples/HummingbirdServer) is a small server with typed, exact and schema-validated routes:
 
 ```sh
 cd Examples/HummingbirdServer
-swift run HummingbirdJSONExample      # listens on 127.0.0.1:8080, set JSONHUMMINGBIRD_PORT to change
+swift run HummingbirdJSONExample      # 127.0.0.1:8080, set JSONHUMMINGBIRD_PORT to change
 curl -X POST -H 'content-type: application/json' \
      --data '{"id":9007199254740993}' localhost:8080/echo
 ```
 
+## Requirements
+
+| | |
+|---|---|
+| Swift | 6.4, Swift 6 language mode |
+| Linux | Primary platform (x86_64, arm64), tested in CI |
+| macOS | 15 or later (Swift-JSON's minimum), built in CI |
+| Swift-JSON | 1.13.0 or later 1.x |
+| Hummingbird | 2.29.0 or later 2.x |
+
+iOS, tvOS, watchOS and visionOS are out of scope: this is a server package. The adapter enables none of Hummingbird's optional package traits; your application's own Hummingbird dependency decides which ones are on.
+
 ## Performance
 
-The adapter is about exactness and validation, not speed. [`Benchmarks`](Benchmarks) compares Hummingbird's default JSON coder with `JSONHummingbirdCoder` through Hummingbird's `RequestDecoder` and `ResponseEncoder` protocols. On a local Linux run in December 2026 (Swift 6.4.4, Swift-JSON 1.13.0), Hummingbird's default coder was about 5 to 19 times faster and made 3 to 12 times fewer allocations. Choose this adapter when exact numbers or schema validation matter more than throughput. Swift-JSON 2.0 is being rebuilt for speed; the adapter will follow it.
+[`Benchmarks`](Benchmarks) compares Hummingbird's default JSON coder with `JSONHummingbirdCoder` through Hummingbird's `RequestDecoder` and `ResponseEncoder` protocols. On a local Linux run in December 2026 (Swift 6.4.4, Swift-JSON 1.13.0), Hummingbird's default coder was about 5 to 19 times faster and made 3 to 12 times fewer allocations. CI fails a pull request that adds allocations. Swift-JSON 2.0 is being rebuilt for speed, and this adapter will move to it.
 
 ## Versioning
 
-The package follows [Semantic Versioning](https://semver.org). Its major version tracks the Hummingbird major, as [Swift-JSON-Vapor](https://github.com/ThorFuchs/Swift-JSON-Vapor) does for Vapor; see [ADR 0002](Documentation/Decisions/0002-release-lines.md). `1.x` is Hummingbird 2. Until the adapter has moved to Swift-JSON 2.0, releases are `1.0.0-beta.N`, and a new beta may break the API. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+The package follows [Semantic Versioning](https://semver.org). Its major version tracks the Hummingbird major: `1.x` is Hummingbird 2. Until the adapter has moved to Swift-JSON 2.0, releases are `1.0.0-beta.N`, and a new beta may break the API; `1.0.0` will be the first release on Swift-JSON 2.0 ([ADR 0002](Documentation/Decisions/0002-release-lines.md)). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
-## Development
+## Contributing
 
 ```sh
 swift build
 swift test
+Scripts/build-docs.sh      # DocC, warnings are errors
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the design decisions in [`Documentation/Decisions`](Documentation/Decisions). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

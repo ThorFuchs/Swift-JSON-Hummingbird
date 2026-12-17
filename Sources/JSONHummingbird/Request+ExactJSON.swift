@@ -3,16 +3,29 @@ import Hummingbird
 import JSON
 
 public extension Request {
-    /// Collects the request body up to the context's `maxUploadSize`, then
-    /// parses one complete exact JSON value under the codec's independent limits.
+    /// Reads the complete body and parses it as an exact JSON value.
     ///
-    /// No input or error bodies are logged.
+    /// Use it for routes that must not lose precision: no `Codable`, no `Double`,
+    /// no Foundation JSON. It works with every request context.
+    ///
+    /// ```swift
+    /// router.post("orders") { request, context -> JSONHummingbirdResponse in
+    ///     let order = try await request.parseExactJSON(context: context)
+    ///     let total = order.objectValue?["total"]   // e.g. exactly 19.99, not a Double
+    ///     return JSONHummingbirdResponse(order)
+    /// }
+    /// ```
+    ///
+    /// The body is collected up to the context's `maxUploadSize` (Hummingbird
+    /// answers a larger one with `413`), then parsed under the codec's own limits.
+    /// Nothing is logged.
+    ///
     /// - Parameters:
-    ///   - context: Supplies Hummingbird's body size limit (`maxUploadSize`, 413 when exceeded).
-    ///   - codec: Exact parser policy applied after body collection.
-    /// - Returns: One complete exact value admitted by both transport and parser policies.
-    /// - Throws: ``JSONHummingbirdRequestError`` when Swift-JSON rejects the body (an
-    ///   `HTTPResponseError` with a 4xx status), Hummingbird's body errors, or `CancellationError`.
+    ///   - context: The request context; its `maxUploadSize` limits the body.
+    ///   - codec: The parsing settings. The default uses balanced limits.
+    /// - Returns: The body as a `JSON` value, with every number and key exactly as sent.
+    /// - Throws: ``JSONHummingbirdRequestError`` when Swift-JSON rejects the body
+    ///   (400 or 413), Hummingbird's body errors, or `CancellationError`.
     func parseExactJSON(
         context: some RequestContext,
         using codec: JSONHummingbirdCodec = .init()

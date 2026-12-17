@@ -3,25 +3,52 @@ import Foundation
 import Hummingbird
 import JSON
 
-/// Exact JSON parsing and writing plus explicitly typed native Codable conversion.
+/// The Swift-JSON settings an adapter uses to read and write JSON.
 ///
-/// This is an immutable, invocation-owned bridge, not a new JSON parser.
-/// Parsing/writing use Swift-JSON's published strict codec and finite limits.
-/// `Decodable` models can narrow the value domain: see the fidelity contract.
+/// A codec bundles three independent configurations: how request bodies are
+/// parsed, how responses are written, and how `Codable` models are converted.
+/// Each has its own finite limits, so a large response cannot use up the budget
+/// for parsing, and the other way round.
+///
+/// A codec is an immutable value. Create it once, for example as a static
+/// property, and share it between requests and tasks.
+///
+/// ```swift
+/// var limits = JSONLimits.balanced
+/// limits[.inputBytes] = 64 * 1024
+/// let codec = JSONHummingbirdCodec(parsing: .init(limits: limits))
+/// ```
+///
+/// The codec does not implement a parser of its own. It calls Swift-JSON's
+/// strict `JSONParser` and `JSONWriter`, and its `JSONValueDecoder` and
+/// `JSONValueEncoder` for models.
+///
+/// ## Exact values and models
+///
+/// ``parse(_:)`` and ``serialize(_:)`` work on Swift-JSON's `JSON` value and
+/// keep every number and key exactly as written. ``decode(_:from:userInfo:)``
+/// and ``encode(_:userInfo:)`` go through `Codable`; there the Swift type
+/// decides what fits. A value that does not fit the type, such as an integer
+/// out of range or `1e400` for a `Double`, is a `DecodingError`, never a
+/// silently changed value.
 public struct JSONHummingbirdCodec: Sendable {
-    /// Strict parser with the finite parsing policy selected at initialization.
+    /// The strict parser, configured with the parsing options from ``init(parsing:writing:coding:)``.
     public let parser: JSONParser
-    /// Complete-buffer writer with independent finite output/work limits.
+    /// The writer, configured with the writing options from ``init(parsing:writing:coding:)``.
     public let writer: JSONWriter
-    /// Typed projection strategies and default metadata copied for each call.
+    /// Strategies, limits and default `userInfo` for `Codable` conversion.
     public let codingOptions: JSONCodingOptions
 
-    /// Defaults to Swift-JSON resource profiles and explicit ISO-8601 date coding.
-    /// Foundation JSONEncoder's ISO-8601 output is not promised to be byte-identical.
+    /// Creates a codec.
+    ///
+    /// The defaults use Swift-JSON's balanced limits and ISO-8601 dates, like
+    /// Hummingbird's default JSON coder. The ISO-8601 text is not guaranteed to
+    /// be byte-for-byte identical to Foundation's `JSONEncoder` output.
+    ///
     /// - Parameters:
-    ///   - parsing: Independent whole-document parsing limits and cancellation policy.
-    ///   - writing: Independent complete-buffer serialization limits and policy.
-    ///   - coding: Model projection, Date/Data strategies and default Sendable metadata.
+    ///   - parsing: Limits and options for parsing a complete JSON document.
+    ///   - writing: Limits and options for writing a complete JSON document.
+    ///   - coding: `Date` and `Data` strategies, model limits and default `userInfo`.
     public init(
         parsing: JSONParsingOptions = .init(),
         writing: JSONWritingOptions = .init(),
@@ -32,30 +59,41 @@ public struct JSONHummingbirdCodec: Sendable {
         self.codingOptions = coding
     }
 
-    /// Exact, complete JSON document parsing; no Codable model conversion.
-    /// - Parameter bytes: One complete UTF-8 JSON document.
-    /// - Returns: An exact JSON value retaining decimal mathematics and scalar key identity.
-    /// - Throws: Native syntax, resource, configuration or cancellation failures.
+    /// Parses one complete JSON document into an exact value.
+    ///
+    /// - Parameter bytes: A complete UTF-8 JSON document.
+    /// - Returns: The document as a `JSON` value, with every number and key exactly as written.
+    /// - Throws: `JSONFailure` for invalid JSON, duplicate keys or an exceeded limit,
+    ///   or `CancellationError` when the task is cancelled.
     public func parse(_ bytes: Data) throws -> JSON {
         try parser.parse(bytes)
     }
 
-    /// Exact output from a JSON value. Default number spelling is normalized.
-    /// - Parameter value: The complete exact value to serialize.
-    /// - Returns: A complete UTF-8 buffer; source whitespace/number spelling may normalize.
-    /// - Throws: Native writing, resource, configuration or cancellation failures.
+    /// Writes an exact value as a complete JSON document.
+    ///
+    /// The value is preserved, but its spelling may change: whitespace is not
+    /// kept, and numbers use Swift-JSON's normalized spelling.
+    ///
+    /// - Parameter value: The value to write.
+    /// - Returns: The complete UTF-8 document.
+    /// - Throws: `JSONFailure` when a writing limit is exceeded, or `CancellationError`.
     public func serialize(_ value: JSON) throws -> Data {
         try writer.write(value)
     }
 
-    /// Typed decode goes through the exact JSON tree; the requested Swift type
-    /// determines whether numeric or key-domain projection is representable.
+    /// Parses a document and decodes it into a `Decodable` model.
+    ///
+    /// The document is parsed exactly first; only then is it converted to `Model`.
+    ///
     /// - Parameters:
-    ///   - type: Requested model type, which defines the representable value domain.
-    ///   - bytes: One complete UTF-8 JSON document admitted before model conversion.
-    ///   - userInfo: Per-call metadata overriding matching configured default keys.
-    /// - Returns: The requested model under the configured coding strategies.
-    /// - Throws: Parsing, model conversion, callback, resource or cancellation failures.
+    ///   - type: The model type. It decides which values fit.
+    ///   - bytes: A complete UTF-8 JSON document.
+    ///   - userInfo: Values for this call only. They override ``codingOptions``'s
+    ///     `userInfo` entries with the same key.
+    /// - Returns: The decoded model.
+    /// - Throws: `JSONFailure` when parsing fails or a limit is exceeded,
+    ///   `DecodingError` when the document does not fit `Model`, errors thrown
+    ///   by the model's own `init(from:)`, or `CancellationError`.
     public func decode<Model: Decodable>(
         _ type: Model.Type,
         from bytes: Data,
@@ -65,12 +103,16 @@ public struct JSONHummingbirdCodec: Sendable {
         return try JSONValueDecoder(options: codingOptions(merging: userInfo)).decode(type, from: root)
     }
 
-    /// Typed encode uses the native JSON value encoder, then the exact writer.
+    /// Encodes an `Encodable` model as a complete JSON document.
+    ///
     /// - Parameters:
-    ///   - model: A model whose encoded values must fit the configured native policies.
-    ///   - userInfo: Per-call metadata overriding matching configured default keys.
-    /// - Returns: A complete UTF-8 buffer after model encoding and serialization succeed.
-    /// - Throws: Model/callback, writing, resource, configuration or cancellation failures.
+    ///   - model: The model to encode.
+    ///   - userInfo: Values for this call only. They override ``codingOptions``'s
+    ///     `userInfo` entries with the same key.
+    /// - Returns: The complete UTF-8 document.
+    /// - Throws: `EncodingError` for values JSON cannot represent (such as
+    ///   `Double.infinity`), errors thrown by the model's own `encode(to:)`,
+    ///   `JSONFailure` when a limit is exceeded, or `CancellationError`.
     public func encode<Model: Encodable>(
         _ model: Model,
         userInfo: [CodingUserInfoKey: any Sendable] = [:]
@@ -87,7 +129,7 @@ public struct JSONHummingbirdCodec: Sendable {
 }
 
 extension JSONHummingbirdCodec {
-    /// Parses a collected request body without first copying it into `Data`.
+    /// Parses a collected request body.
     func parse(_ buffer: ByteBuffer) throws -> JSON {
         try parser.parse(Array(buffer.readableBytesView))
     }
