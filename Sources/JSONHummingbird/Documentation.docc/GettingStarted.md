@@ -11,7 +11,7 @@ In `Package.swift`:
 ```swift
 dependencies: [
     .package(url: "https://github.com/hummingbird-project/hummingbird.git", from: "2.29.0"),
-    .package(url: "https://github.com/ThorFuchs/Swift-JSON-Hummingbird.git", from: "1.0.0-beta.1"),
+    .package(url: "https://github.com/ThorFuchs/Swift-JSON-Hummingbird.git", from: "1.0.0-beta.2"),
 ],
 targets: [
     .executableTarget(name: "App", dependencies: [

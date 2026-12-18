@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ThorFuchs/Swift-JSON-Hummingbird/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-JSON-Hummingbird/actions/workflows/ci.yml)
 [![Documentation](https://github.com/ThorFuchs/Swift-JSON-Hummingbird/actions/workflows/docs.yml/badge.svg?branch=main)](https://thorfuchs.github.io/Swift-JSON-Hummingbird/documentation/jsonhummingbird/)
-[![Release 1.0.0-beta.1](https://img.shields.io/badge/release-1.0.0--beta.1-orange)](https://github.com/ThorFuchs/Swift-JSON-Hummingbird/tags)
+[![Release 1.0.0-beta.2](https://img.shields.io/badge/release-1.0.0--beta.2-orange)](https://github.com/ThorFuchs/Swift-JSON-Hummingbird/releases)
 [![Swift 6.4+](https://img.shields.io/badge/Swift-6.4%2B-F05138?logo=swift&logoColor=white)](#requirements)
 [![Hummingbird 2](https://img.shields.io/badge/Hummingbird-2-555)](https://github.com/hummingbird-project/hummingbird)
 [![Linux | macOS 15+](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%2015%2B-555)](#requirements)
@@ -33,7 +33,7 @@ Use it where exact numbers or schema validation matter: money, identifiers, sign
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/ThorFuchs/Swift-JSON-Hummingbird.git", from: "1.0.0-beta.1"),
+.package(url: "https://github.com/ThorFuchs/Swift-JSON-Hummingbird.git", from: "1.0.0-beta.2"),
 
 // target dependencies
 .product(name: "JSONHummingbird", package: "Swift-JSON-Hummingbird"),
@@ -150,6 +150,14 @@ iOS, tvOS, watchOS and visionOS are out of scope: this is a server package. The 
 
 The package follows [Semantic Versioning](https://semver.org). Its major version tracks the Hummingbird major: `1.x` is Hummingbird 2. Until the adapter has moved to Swift-JSON 2.0, releases are `1.0.0-beta.N`, and a new beta may break the API; `1.0.0` will be the first release on Swift-JSON 2.0 ([ADR 0002](Documentation/Decisions/0002-release-lines.md)). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
+## Related projects
+
+| Project | What it is |
+|---|---|
+| [Swift-JSON](https://github.com/ThorFuchs/Swift-JSON) | The JSON engine behind this adapter: exact numbers, strict parsing, JSON Schema, JSON Patch, JSONPath, streaming and more. |
+| [Swift-JSON-Vapor](https://github.com/ThorFuchs/Swift-JSON-Vapor) | The same adapter for Vapor 5 (`main`) and Vapor 4 (`vapor4` branch), with matching names and status codes. |
+| [Hummingbird](https://github.com/hummingbird-project/hummingbird) | The lightweight, structured-concurrency Swift server framework this package plugs into. |
+
 ## Contributing
 
 ```sh
@@ -158,7 +166,7 @@ swift test
 Scripts/build-docs.sh      # DocC, warnings are errors
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and the design decisions in [`Documentation/Decisions`](Documentation/Decisions). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md), the design decisions in [`Documentation/Decisions`](Documentation/Decisions) and [RELEASING.md](RELEASING.md). Questions and help: [SUPPORT.md](SUPPORT.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
