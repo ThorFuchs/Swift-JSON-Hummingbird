@@ -24,5 +24,6 @@ A change is done when its tests exist, `swift test` passes, `Scripts/build-docs.
 - **Documentation:** every public symbol has a doc comment (summary, parameters, returns, throws). Examples in README.md and the DocC catalog are compiled by `DocumentationExampleTests`; keep them in sync.
 - **Decisions:** short ADRs in `Documentation/Decisions/`, only for public API, dependency or platform changes.
 - **Versioning:** SemVer tags without `v` prefix; the major tracks the Hummingbird major (ADR 0002): `1.x` = Hummingbird 2, `1.0.0-beta.N` until Swift-JSON 2.0 is adopted, then `1.0.0`.
+- **Releases:** follow [RELEASING.md](RELEASING.md); release notes live in `Documentation/ReleaseNotes/`.
 - **Owner approval:** don't push to `main`, tag, publish or open upstream issues/PRs at Hummingbird without the owner's approval.
 - **Gotcha:** the clone directory name is the package identity (case-insensitive). Keep it `Swift-JSON-Hummingbird`, or the example's `.package(path: "../..")` reference breaks.
