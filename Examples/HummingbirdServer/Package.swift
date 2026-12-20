@@ -1,4 +1,4 @@
-// swift-tools-version: 6.4
+// swift-tools-version: 6.2
 // SPDX-License-Identifier: Apache-2.0
 import PackageDescription
 
@@ -8,7 +8,7 @@ let package = Package(
     dependencies: [
         .package(path: "../.."),
         .package(url: "https://github.com/hummingbird-project/hummingbird.git", from: "2.29.0"),
-        .package(url: "https://github.com/ThorFuchs/Swift-JSON.git", from: "1.13.0"),
+        .package(url: "https://github.com/ThorFuchs/Swift-JSON.git", from: "2.0.0-beta.1"),
     ],
     targets: [
         .executableTarget(name: "HummingbirdJSONExample", dependencies: [

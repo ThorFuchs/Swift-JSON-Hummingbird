@@ -94,7 +94,9 @@ struct JSONHummingbirdErrorTests {
         let codec = JSONHummingbirdCodec()
         await Task {
             withUnsafeCurrentTask { $0?.cancel() }
-            #expect(throws: CancellationError.self) { _ = try codec.parse(Data("42".utf8)) }
+            // Swift-JSON 2.0 reports cancellation as JSONFailure.cancelled.
+            let failure = #expect(throws: JSONFailure.self) { _ = try codec.parse(Data("42".utf8)) }
+            #expect(failure?.isCancellation == true)
         }.value
     }
 
@@ -121,7 +123,7 @@ struct JSONHummingbirdErrorTests {
                     group.addTask {
                         let body = #"{"n":900719925474099\#(index)}"#
                         let response = try await post(client, "/exact", body)
-                        // Compare values: Swift-JSON 1.x normalizes the spelling of trailing zeros.
+                        // Compare values: the normalized spelling may differ from the request text.
                         return try JSONParser().parse(String(buffer: response.body)) == JSONParser().parse(body)
                     }
                 }

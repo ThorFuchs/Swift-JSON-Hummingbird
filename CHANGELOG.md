@@ -4,6 +4,17 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## Unreleased
 
+## 1.0.0-beta.3 - 2026-12-20
+
+Runs on Swift-JSON 2.0.0-beta.1. Swift 6.2 is now enough.
+
+### Changed
+
+- Depends on Swift-JSON `from: "2.0.0-beta.1"` (was 1.13.0). The adapter's own API is unchanged; Swift-JSON types it exposes follow the [Swift-JSON 2.0 migration guide](https://github.com/ThorFuchs/Swift-JSON/blob/main/Documentation/Migration/2.0.md).
+- Cancellation arrives as `JSONFailure.cancelled` (Swift-JSON 2.0) instead of `CancellationError`. Request entry points pass it through instead of wrapping it in `JSONHummingbirdRequestError`, so a cancelled task never answers 400.
+- Numbers are written in plain decimal notation (`19.99`, `100`), as Swift-JSON 2.0 does.
+- `swift-tools-version: 6.2`; CI adds a Swift 6.2.3 job.
+
 ## 1.0.0-beta.2 - 2026-12-18
 
 No API or behavior changes since 1.0.0-beta.1.

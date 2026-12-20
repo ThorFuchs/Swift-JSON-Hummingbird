@@ -52,7 +52,7 @@ struct DocumentationExampleTests {
                 throw HTTPError(.badRequest, message: "Missing total.")
             }
             #expect(try total.numericText(style: .preserved) == "19.99")
-            #expect(try total.numericText() == "1999e-2")
+            #expect(try total.numericText() == "19.99")
             return JSONHummingbirdResponse(order)
         }
         try await Application(router: router).test(.router) { client throws in

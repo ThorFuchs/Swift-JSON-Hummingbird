@@ -25,7 +25,7 @@ public extension Request {
     ///   - codec: The parsing settings. The default uses balanced limits.
     /// - Returns: The body as a `JSON` value, with every number and key exactly as sent.
     /// - Throws: ``JSONHummingbirdRequestError`` when Swift-JSON rejects the body
-    ///   (400 or 413), Hummingbird's body errors, or `CancellationError`.
+    ///   (400 or 413), Hummingbird's body errors, or `JSONFailure.cancelled`.
     func parseExactJSON(
         context: some RequestContext,
         using codec: JSONHummingbirdCodec = .init()
