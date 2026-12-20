@@ -36,8 +36,8 @@ the response is created, so a writing error never sends half a document.
 ### Spelling is normalized
 
 Values are exact, but their spelling may change on the way out: whitespace is
-not kept, and Swift-JSON 1.x writes `0.1` as `1e-1` and `19.99` as `1999e-2`.
-Both spellings mean the same number. When you need the text as the client sent
+not kept, and the normalized spelling drops trailing zeros (`19.990` is written
+`19.99`, `1E2` as `100`). Both spellings mean the same number. When you need the text as the client sent
 it, ask the number for it: `numericText(style: .preserved)`.
 
 ### Combine with models

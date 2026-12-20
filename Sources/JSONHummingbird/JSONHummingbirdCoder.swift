@@ -46,7 +46,7 @@ public struct JSONHummingbirdCoder: RequestDecoder, ResponseEncoder, Sendable {
     /// - Returns: The decoded model.
     /// - Throws: ``JSONHummingbirdRequestError`` when Swift-JSON rejects the body
     ///   (400 or 413), `DecodingError` when it does not fit `Model` (Hummingbird
-    ///   answers 400), Hummingbird's body errors, or `CancellationError`.
+    ///   answers 400), Hummingbird's body errors, or `JSONFailure.cancelled`.
     public func decode<Model: Decodable>(
         _ type: Model.Type,
         from request: Request,
@@ -68,7 +68,7 @@ public struct JSONHummingbirdCoder: RequestDecoder, ResponseEncoder, Sendable {
     ///   - request: The request being answered. Not read.
     ///   - context: The request context. Not read.
     /// - Returns: The complete response.
-    /// - Throws: `EncodingError`, `JSONFailure` when a limit is exceeded, or `CancellationError`.
+    /// - Throws: `EncodingError`, `JSONFailure` when a limit is exceeded, or `JSONFailure.cancelled`.
     public func encode(_ value: some Encodable, from request: Request, context: some RequestContext) throws -> Response {
         let bytes = try codec.encode(value)
         try Task.checkCancellation()

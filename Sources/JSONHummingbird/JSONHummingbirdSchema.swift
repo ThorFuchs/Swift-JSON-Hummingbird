@@ -39,7 +39,7 @@ public struct JSONHummingbirdSchema: Sendable {
     ///   - options: Limits and options for compiling and validating.
     /// - Throws: `JSONSchemaCompilationFailure` for an invalid or unsupported schema
     ///   (including references that cannot be resolved offline), `JSONFailure` when
-    ///   a limit is exceeded, or `CancellationError`.
+    ///   a limit is exceeded, or `JSONFailure.cancelled`.
     public init(document: JSONSchemaDocument, options: JSONSchemaOptions = .init()) throws {
         self.plan = try JSONSchemaCompiler(options: options).compile(document)
         self.options = options
@@ -54,7 +54,7 @@ public struct JSONHummingbirdSchema: Sendable {
     ///   - source: The schema as JSON text.
     ///   - options: Limits and options for compiling and validating.
     /// - Throws: `JSONFailure` for invalid JSON or an exceeded limit,
-    ///   `JSONSchemaCompilationFailure` for an invalid or unsupported schema, or `CancellationError`.
+    ///   `JSONSchemaCompilationFailure` for an invalid or unsupported schema, or `JSONFailure.cancelled`.
     public init(source: String, options: JSONSchemaOptions = .init()) throws {
         let raw = try JSONParser().parse(source)
         try self.init(document: JSONSchemaDocument(raw), options: options)
@@ -68,7 +68,7 @@ public struct JSONHummingbirdSchema: Sendable {
     /// - Returns: The validation result.
     /// - Throws: `JSONSchemaEvaluationFailure` when the schema cannot be evaluated
     ///   (for example an endless `$ref` loop), `JSONFailure` when a limit is exceeded,
-    ///   or `CancellationError`. These are server-side problems, not a mismatch.
+    ///   or `JSONFailure.cancelled`. These are server-side problems, not a mismatch.
     public func validate(_ value: JSON) throws -> JSONValidationResult {
         try plan.validate(value, options: options)
     }

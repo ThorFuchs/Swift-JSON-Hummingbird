@@ -64,7 +64,7 @@ public struct JSONHummingbirdCodec: Sendable {
     /// - Parameter bytes: A complete UTF-8 JSON document.
     /// - Returns: The document as a `JSON` value, with every number and key exactly as written.
     /// - Throws: `JSONFailure` for invalid JSON, duplicate keys or an exceeded limit,
-    ///   or `CancellationError` when the task is cancelled.
+    ///   or `JSONFailure.cancelled` when the task is cancelled.
     public func parse(_ bytes: Data) throws -> JSON {
         try parser.parse(bytes)
     }
@@ -76,7 +76,7 @@ public struct JSONHummingbirdCodec: Sendable {
     ///
     /// - Parameter value: The value to write.
     /// - Returns: The complete UTF-8 document.
-    /// - Throws: `JSONFailure` when a writing limit is exceeded, or `CancellationError`.
+    /// - Throws: `JSONFailure` when a writing limit is exceeded, or `JSONFailure.cancelled`.
     public func serialize(_ value: JSON) throws -> Data {
         try writer.write(value)
     }
@@ -93,7 +93,7 @@ public struct JSONHummingbirdCodec: Sendable {
     /// - Returns: The decoded model.
     /// - Throws: `JSONFailure` when parsing fails or a limit is exceeded,
     ///   `DecodingError` when the document does not fit `Model`, errors thrown
-    ///   by the model's own `init(from:)`, or `CancellationError`.
+    ///   by the model's own `init(from:)`, or `JSONFailure.cancelled`.
     public func decode<Model: Decodable>(
         _ type: Model.Type,
         from bytes: Data,
@@ -112,7 +112,7 @@ public struct JSONHummingbirdCodec: Sendable {
     /// - Returns: The complete UTF-8 document.
     /// - Throws: `EncodingError` for values JSON cannot represent (such as
     ///   `Double.infinity`), errors thrown by the model's own `encode(to:)`,
-    ///   `JSONFailure` when a limit is exceeded, or `CancellationError`.
+    ///   `JSONFailure` when a limit is exceeded, or `JSONFailure.cancelled`.
     public func encode<Model: Encodable>(
         _ model: Model,
         userInfo: [CodingUserInfoKey: any Sendable] = [:]

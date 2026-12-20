@@ -38,7 +38,7 @@ public struct JSONHummingbirdResponse: ResponseGenerator, Sendable {
     ///   - request: The request being answered. Not read.
     ///   - context: The request context. Not read.
     /// - Returns: The complete response.
-    /// - Throws: `JSONFailure` when a writing limit is exceeded, or `CancellationError`.
+    /// - Throws: `JSONFailure` when a writing limit is exceeded, or `JSONFailure.cancelled`.
     public func response(from request: Request, context: some RequestContext) throws -> Response {
         try Task.checkCancellation()
         let bytes = try codec.serialize(value)

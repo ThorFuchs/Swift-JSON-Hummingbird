@@ -40,6 +40,20 @@ jobs:
         working-directory: Examples/HummingbirdServer
         run: swift build
 
+  swift62:
+    name: Linux Swift 6.2.3
+    # The toolchain floor declared in Package.swift (same digest-pinned image as Swift-JSON CI).
+    runs-on: ubuntu-24.04
+    container: swift@sha256:6dd90eb2359663a2cde8f03e9951f488b23134b3b8fce20e9dcb6cada75dd803
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - name: Build and test
+        run: swift test
+
   macos:
     name: macOS
     # The xcode-27 image has few runners. The adapter has no platform-specific code,

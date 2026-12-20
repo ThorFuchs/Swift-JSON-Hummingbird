@@ -11,7 +11,7 @@ In `Package.swift`:
 ```swift
 dependencies: [
     .package(url: "https://github.com/hummingbird-project/hummingbird.git", from: "2.29.0"),
-    .package(url: "https://github.com/ThorFuchs/Swift-JSON-Hummingbird.git", from: "1.0.0-beta.2"),
+    .package(url: "https://github.com/ThorFuchs/Swift-JSON-Hummingbird.git", from: "1.0.0-beta.3"),
 ],
 targets: [
     .executableTarget(name: "App", dependencies: [
@@ -22,7 +22,7 @@ targets: [
 ```
 
 Add `.product(name: "JSON", package: "Swift-JSON")` too if your code works with
-`JSON` values directly. The package needs Swift 6.4 and runs on Linux and macOS 15
+`JSON` values directly. The package needs Swift 6.2 or later and runs on Linux and macOS 15
 or later.
 
 ### Use Swift-JSON for Codable models

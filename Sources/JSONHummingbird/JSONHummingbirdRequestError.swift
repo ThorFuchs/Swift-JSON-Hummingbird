@@ -87,11 +87,12 @@ public struct JSONHummingbirdRequestError: HTTPResponseError, Equatable, Sendabl
 }
 
 extension JSONHummingbirdRequestError {
-    /// Runs `body` and wraps a `JSONFailure` it throws; other errors pass through unchanged.
+    /// Runs `body` and wraps a `JSONFailure` it throws; cancellation and other errors
+    /// pass through unchanged, so a cancelled task never answers 400.
     static func wrapping<T>(_ body: () throws -> T) throws -> T {
         do {
             return try body()
-        } catch let failure as JSONFailure {
+        } catch let failure as JSONFailure where !failure.isCancellation {
             throw JSONHummingbirdRequestError(failure)
         }
     }
