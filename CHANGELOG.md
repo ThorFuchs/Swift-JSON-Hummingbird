@@ -4,6 +4,15 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## Unreleased
 
+## 1.0.0 - 2026-12-21
+
+First stable release of the Hummingbird 2 line, on the final Swift-JSON 2.0.0. Same API as 1.0.0-beta.3.
+
+### Changed
+
+- Depends on Swift-JSON `from: "2.0.0"` (was `from: "2.0.0-beta.1"`).
+- README performance numbers measured with Swift-JSON 2.0.0: the default coder is now 1.6 to 2.3 times faster (was 5 to 19 times with Swift-JSON 1.13.0).
+
 ## 1.0.0-beta.3 - 2026-12-20
 
 Runs on Swift-JSON 2.0.0-beta.1. Swift 6.2 is now enough.

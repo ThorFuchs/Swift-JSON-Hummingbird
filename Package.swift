@@ -10,7 +10,7 @@ let package = Package(
         .library(name: "JSONHummingbird", targets: ["JSONHummingbird"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/ThorFuchs/Swift-JSON.git", from: "2.0.0-beta.1"),
+        .package(url: "https://github.com/ThorFuchs/Swift-JSON.git", from: "2.0.0"),
         // The adapter needs none of Hummingbird's optional traits. Applications keep
         // Hummingbird's default traits through their own Hummingbird dependency.
         .package(url: "https://github.com/hummingbird-project/hummingbird.git", from: "2.29.0", traits: []),
