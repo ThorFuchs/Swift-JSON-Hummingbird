@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ThorFuchs/Swift-JSON-Hummingbird/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-JSON-Hummingbird/actions/workflows/ci.yml)
 [![Documentation](https://github.com/ThorFuchs/Swift-JSON-Hummingbird/actions/workflows/docs.yml/badge.svg?branch=main)](https://thorfuchs.github.io/Swift-JSON-Hummingbird/documentation/jsonhummingbird/)
-[![Release 1.0.0-beta.2](https://img.shields.io/badge/release-1.0.0--beta.2-orange)](https://github.com/ThorFuchs/Swift-JSON-Hummingbird/releases)
+[![Release 1.0.0](https://img.shields.io/badge/release-1.0.0-blue)](https://github.com/ThorFuchs/Swift-JSON-Hummingbird/releases)
 [![Swift 6.2+](https://img.shields.io/badge/Swift-6.2%2B-F05138?logo=swift&logoColor=white)](#requirements)
 [![Hummingbird 2](https://img.shields.io/badge/Hummingbird-2-555)](https://github.com/hummingbird-project/hummingbird)
 [![Linux | macOS 15+](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%2015%2B-555)](#requirements)
@@ -33,7 +33,7 @@ Use it where exact numbers or schema validation matter: money, identifiers, sign
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/ThorFuchs/Swift-JSON-Hummingbird.git", from: "1.0.0-beta.3"),
+.package(url: "https://github.com/ThorFuchs/Swift-JSON-Hummingbird.git", from: "1.0.0"),
 
 // target dependencies
 .product(name: "JSONHummingbird", package: "Swift-JSON-Hummingbird"),
@@ -137,18 +137,25 @@ curl -X POST -H 'content-type: application/json' \
 | Swift | 6.2 or later, Swift 6 language mode |
 | Linux | Primary platform (x86_64, arm64), tested in CI |
 | macOS | 15 or later (Swift-JSON's minimum), built in CI |
-| Swift-JSON | 2.0.0-beta.1 or later 2.x |
+| Swift-JSON | 2.0.0 or later 2.x |
 | Hummingbird | 2.29.0 or later 2.x |
 
 iOS, tvOS, watchOS and visionOS are out of scope: this is a server package. The adapter enables none of Hummingbird's optional package traits; your application's own Hummingbird dependency decides which ones are on.
 
 ## Performance
 
-[`Benchmarks`](Benchmarks) compares Hummingbird's default JSON coder with `JSONHummingbirdCoder` through Hummingbird's `RequestDecoder` and `ResponseEncoder` protocols. On a local Linux run in December 2026 (Swift 6.4.4, Swift-JSON 1.13.0), Hummingbird's default coder was about 5 to 19 times faster and made 3 to 12 times fewer allocations. CI fails a pull request that adds allocations. Since 1.0.0-beta.3 the adapter runs on Swift-JSON 2.0, whose parser, writer and Codable coders were rebuilt for speed; new numbers follow with 1.0.0.
+[`Benchmarks`](Benchmarks) compares Hummingbird's default JSON coder with `JSONHummingbirdCoder` through Hummingbird's `RequestDecoder` and `ResponseEncoder` protocols. On a local Linux x86_64 run on 2026-12-21 (Swift 6.4.4, Swift-JSON 2.0.0, Hummingbird 2.29.0), Hummingbird's default coder was about 1.6 to 2.3 times faster (median wall clock) and made 1.6 to 3.5 times fewer allocations. With Swift-JSON 1.13.0 the gap was 5 to 19 times in speed and 3 to 12 times in allocations. CI fails a pull request that adds allocations.
+
+| Benchmark | Default coder | `JSONHummingbirdCoder` |
+|---|---|---|
+| decode, single item | 5.1 µs, 28 allocations | 9 µs, 60 allocations |
+| decode, array of 100 | 356 µs, 1531 allocations | 579 µs, 2384 allocations |
+| encode, single item | 3.7 µs, 15 allocations | 6.9 µs, 53 allocations |
+| encode, array of 100 | 224 µs, 717 allocations | 505 µs, 1179 allocations |
 
 ## Versioning
 
-The package follows [Semantic Versioning](https://semver.org). Its major version tracks the Hummingbird major: `1.x` is Hummingbird 2. Releases are `1.0.0-beta.N` until Swift-JSON 2.0.0 is final, and a new beta may break the API; `1.0.0` follows on Swift-JSON 2.0.0 ([ADR 0002](Documentation/Decisions/0002-release-lines.md)). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+The package follows [Semantic Versioning](https://semver.org). Its major version tracks the Hummingbird major: `1.x` is Hummingbird 2. `1.0.0` is the first release on Swift-JSON 2.0.0; earlier `1.0.0-beta.N` releases ran on Swift-JSON 1.x and the 2.0 beta ([ADR 0002](Documentation/Decisions/0002-release-lines.md)). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Related projects
 
