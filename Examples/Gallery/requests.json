@@ -1,0 +1,93 @@
+[
+  {
+    "id": "first",
+    "server": "QuickStart",
+    "title": "Every digit comes back",
+    "path": "/echo",
+    "body": "{\"id\":9007199254740993,\"price\":0.10}",
+    "status": "200 OK",
+    "type": "application/json; charset=utf-8",
+    "response": "{\"id\":9007199254740993,\"price\":0.1}"
+  },
+  {
+    "id": "exact",
+    "title": "An ID and a price beyond Double",
+    "path": "/echo",
+    "body": "{\"id\":9007199254740993,\"price\":0.10000000000000000001}",
+    "status": "200 OK",
+    "type": "application/json; charset=utf-8",
+    "response": "{\"id\":9007199254740993,\"price\":0.10000000000000000001}"
+  },
+  {
+    "id": "keys",
+    "title": "Two keys that look the same",
+    "path": "/echo",
+    "body": "{\"é\":1,\"e\\u0301\":2}",
+    "status": "200 OK",
+    "type": "application/json; charset=utf-8",
+    "response": "{\"é\":1,\"é\":2}"
+  },
+  {
+    "id": "typed",
+    "title": "A product",
+    "path": "/products",
+    "body": "{\"name\":\"Reference Book\",\"price\":12.50}",
+    "status": "200 OK",
+    "type": "application/json; charset=utf-8",
+    "response": "{\"name\":\"Reference Book\",\"price\":12.5}"
+  },
+  {
+    "id": "overflow",
+    "title": "A price that no Double can hold",
+    "path": "/products",
+    "body": "{\"name\":\"Reference Book\",\"price\":1e400}",
+    "status": "400 Bad Request",
+    "type": "application/json; charset=utf-8",
+    "response": "{\"error\":{\"message\":\"The given data was not valid input: Floating-point range exceeded\"}}"
+  },
+  {
+    "id": "missing",
+    "title": "A product without a price",
+    "path": "/products",
+    "body": "{\"name\":\"Reference Book\"}",
+    "status": "400 Bad Request",
+    "type": "application/json; charset=utf-8",
+    "response": "{\"error\":{\"message\":\"Coding key `price` not found.\"}}"
+  },
+  {
+    "id": "duplicate",
+    "title": "The same key twice",
+    "path": "/echo",
+    "body": "{\"amount\":1,\"amount\":2}",
+    "status": "400 Bad Request",
+    "type": "application/json; charset=utf-8",
+    "response": "{\"error\":{\"message\":\"Invalid JSON request body (duplicateKey).\"}}"
+  },
+  {
+    "id": "malformed",
+    "title": "A trailing comma",
+    "path": "/echo",
+    "body": "{\"id\":1,}",
+    "status": "400 Bad Request",
+    "type": "application/json; charset=utf-8",
+    "response": "{\"error\":{\"message\":\"Invalid JSON request body (invalidSyntax).\"}}"
+  },
+  {
+    "id": "valid",
+    "title": "A product that matches the schema",
+    "path": "/products/validated",
+    "body": "{\"name\":\"Reference Book\",\"price\":12.50,\"tags\":[\"swift\"]}",
+    "status": "200 OK",
+    "type": "application/json; charset=utf-8",
+    "response": "{\"name\":\"Reference Book\",\"price\":12.5,\"tags\":[\"swift\"]}"
+  },
+  {
+    "id": "invalid",
+    "title": "An empty name and a negative price",
+    "path": "/products/validated",
+    "body": "{\"name\":\"\",\"price\":-1}",
+    "status": "422 Unprocessable Entity",
+    "type": "application/json; charset=utf-8",
+    "response": "{\"error\":{\"message\":\"JSON request body does not match the schema.\"}}"
+  }
+]

@@ -1,0 +1,68 @@
+{
+  "name": "Swift JSON Hummingbird",
+  "repository": "Swift-JSON-Hummingbird",
+  "notice": "Not affiliated with the Hummingbird project.",
+  "nav": [
+    [
+      "#get-started",
+      "Get started"
+    ],
+    [
+      "#capabilities",
+      "Capabilities"
+    ],
+    [
+      "#gallery",
+      "Gallery"
+    ],
+    [
+      "#reference",
+      "Guides and reference"
+    ],
+    [
+      "#family",
+      "Family"
+    ]
+  ],
+  "lines": [
+    {
+      "id": "main",
+      "major": 1,
+      "example": "Examples/HummingbirdServer",
+      "catalogs": [
+        {
+          "module": "JSONHummingbird",
+          "path": "",
+          "extends": [
+            "HummingbirdCore"
+          ],
+          "text": "The request context and coder for typed models, exact request and response bodies, schema validation, and the errors behind the status codes."
+        }
+      ]
+    }
+  ],
+  "gallery": "Examples/Gallery",
+  "server": "HummingbirdJSONExample",
+  "quickstart": "QuickStart",
+  "files": {
+    "QuickStart.swift": "Examples/HummingbirdServer/Sources/QuickStart/main.swift",
+    "Routes.swift": "Examples/HummingbirdServer/Sources/HummingbirdJSONExample/Routes.swift",
+    "product.schema.json": "Examples/HummingbirdServer/Content/product.schema.json"
+  },
+  "keep": [
+    "documentation/jsonhummingbird",
+    "documentation/jsonhummingbird/gettingstarted",
+    "documentation/jsonhummingbird/choosingarequestcontext",
+    "documentation/jsonhummingbird/workingwithexactjson",
+    "documentation/jsonhummingbird/validatingwithjsonschema",
+    "documentation/jsonhummingbird/errorsandlimits",
+    "documentation/jsonhummingbird/comingfromswiftjsonvapor",
+    "documentation/jsonhummingbird/jsonhummingbirdcodec",
+    "documentation/jsonhummingbird/jsonhummingbirdcoder",
+    "documentation/jsonhummingbird/jsonhummingbirdrequestcontext",
+    "documentation/jsonhummingbird/jsonhummingbirdrequesterror",
+    "documentation/jsonhummingbird/jsonhummingbirdresponse",
+    "documentation/jsonhummingbird/jsonhummingbirdschema",
+    "documentation/jsonhummingbird/jsonhummingbirdschemaerror"
+  ]
+}

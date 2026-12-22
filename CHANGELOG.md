@@ -4,6 +4,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## Unreleased
 
+- Documentation website with a quick start, checked examples and guides, in the design of the Swift JSON site. It documents the latest release and moves to a new one by itself.
+- The reference keeps its addresses. `Scripts/build_site.py` replaces `Scripts/build-docs.sh`.
+
 ## 1.0.0 - 2026-12-21
 
 First stable release of the Hummingbird 2 line, on the final Swift-JSON 2.0.0. Same API as 1.0.0-beta.3.
