@@ -16,6 +16,11 @@ let package = Package(
             .product(name: "JSON", package: "Swift-JSON"),
             .product(name: "Hummingbird", package: "hummingbird"),
         ]),
+        // The program under "Get started" on the documentation website.
+        .executableTarget(name: "QuickStart", dependencies: [
+            .product(name: "JSONHummingbird", package: "Swift-JSON-Hummingbird"),
+            .product(name: "Hummingbird", package: "hummingbird"),
+        ]),
     ],
     swiftLanguageModes: [.v6]
 )

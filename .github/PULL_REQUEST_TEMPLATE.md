@@ -5,6 +5,6 @@
 ## Checklist
 
 - [ ] Tests added or updated for any behavior change (`swift test`)
-- [ ] Documentation updated: doc comments, DocC articles, README where relevant (`Scripts/build-docs.sh` builds without warnings)
+- [ ] Documentation updated: doc comments, DocC articles, README where relevant (`Scripts/build_site.py` passes)
 - [ ] `CHANGELOG.md` updated under "Unreleased"
 - [ ] An ADR in `Documentation/Decisions/` for public API, dependency or platform changes

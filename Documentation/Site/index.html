@@ -1,0 +1,215 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0
+     Rendered by Scripts/build_site.py; see Documentation/Site/README.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swift JSON Hummingbird: exact JSON for Hummingbird 2</title>
+<meta name="description" content="Exact, strict JSON for Hummingbird 2: numbers keep every digit, repeated keys are refused, bodies are checked against offline JSON Schemas, and bad input gets 400, 413 or 422.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Swift JSON Hummingbird">
+<meta property="og:description" content="Exact, strict JSON requests and responses for Hummingbird 2.">
+<meta property="og:image" content="{{url}}assets/identity/light.png">
+<link rel="canonical" href="{{url}}">
+<link rel="icon" href="{{base}}/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{base}}/assets/site.css">
+<script src="{{base}}/assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+{{header}}
+{{banner}}
+
+<main id="main">
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <p class="eyebrow">Hummingbird 2 · Swift 6.2+ · Linux and macOS</p>
+      <h1 id="hero-title">Exact JSON for your Hummingbird routes.</h1>
+      <p class="lead">Swift JSON Hummingbird reads and writes the bodies of the routes you choose. Numbers keep every digit, repeated keys are refused, and a request can be checked against a JSON Schema before you use it.</p>
+      <p class="actions">
+        <a class="button primary" href="#get-started">Get started</a>
+        <a class="button" href="#reference">Guides and reference</a>
+      </p>
+      <dl class="release-facts" aria-label="Release">{{facts}}</dl>
+    </div>
+    <figure class="hero-art">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="{{base}}/assets/identity/dark.svg">
+        <img src="{{base}}/assets/identity/light.svg" width="1600" height="540" alt="The Swift JSON Hummingbird wordmark beside a request that is answered with 200, 400, 413 or 422">
+      </picture>
+    </figure>
+  </div>
+</section>
+
+<section id="get-started" class="band" aria-labelledby="get-started-title">
+  <div class="wrap">
+    <h2 id="get-started-title">Get started</h2>
+    <p class="section-lead">A server that returns an ID that does not fit in a <code>Double</code>. It was compiled, started and asked with {{version_text:main}} when this page was built.</p>
+    <ol class="steps">
+      <li>
+        <h3>Add the package</h3>
+        <p>In the <code>dependencies</code> of your <code>Package.swift</code>:</p>
+        <div class="code"><button class="copy" type="button" data-copy="package-line" aria-label="Copy the package dependency">Copy</button><pre id="package-line" tabindex="0" role="region" aria-label="Package dependency"><code>{{package:main}}</code></pre></div>
+        <p>Then give your target the <code>JSONHummingbird</code> product:</p>
+        <div class="code"><button class="copy" type="button" data-copy="product-line" aria-label="Copy the product dependency">Copy</button><pre id="product-line" tabindex="0" role="region" aria-label="Product dependency"><code>.product(name: "JSONHummingbird", package: "Swift-JSON-Hummingbird")</code></pre></div>
+      </li>
+      <li>
+        <h3>Write two routes</h3>
+        <p>The <code>main.swift</code> of an executable target. <code>JSONHummingbirdRequestContext</code> makes Swift JSON the coder of this router:</p>
+        {{code:QuickStart.swift}}
+      </li>
+      <li>
+        <h3>Ask it</h3>
+        {{request:first}}
+      </li>
+    </ol>
+    <p class="note">The value is exact, and its spelling is normalized: <code>0.10</code> is written as <code>0.1</code>. Read more in <a href="{{route:documentation/jsonhummingbird/gettingstarted/}}">Getting started</a>. Already have a request context? <a href="{{route:documentation/jsonhummingbird/choosingarequestcontext/}}">Add two properties to it</a>.</p>
+  </div>
+</section>
+
+<section id="capabilities" class="band alt" aria-labelledby="capabilities-title">
+  <div class="wrap">
+    <h2 id="capabilities-title">What the adapter does</h2>
+
+    <article class="feature" aria-labelledby="f-exact">
+      <div class="feature-text">
+        <p class="eyebrow">Exact bodies</p>
+        <h3 id="f-exact">Requests and responses without rounding</h3>
+        <p><code>parseExactJSON</code> gives a route the JSON value itself. It never passes through <code>Double</code>, <code>Codable</code> or Foundation, so what you read is what the client sent.</p>
+        <ul class="checks">
+          <li>Integers and decimals of any size keep every digit.</li>
+          <li>Keys are compared by their Unicode scalars, so look-alikes stay apart.</li>
+          <li>A repeated key is an error, not a silent choice.</li>
+        </ul>
+        <p class="links"><a href="{{route:documentation/jsonhummingbird/workingwithexactjson/}}">Working with exact JSON</a></p>
+      </div>
+      <div class="panel scroll" tabindex="0" role="region" aria-label="How bodies are kept">
+        <table class="facts-table">
+          <thead><tr><th scope="col">In the request</th><th scope="col">Observed answer</th></tr></thead>
+          <tbody>
+            <tr><td><code>9007199254740993</code></td><td>{{observed:exact:9007199254740993}}</td></tr>
+            <tr><td><code>0.10000000000000000001</code></td><td>{{observed:exact:0.10000000000000000001}}</td></tr>
+            <tr><td>two <code>"amount"</code> keys</td><td>{{observed:duplicate:400 Bad Request}}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="feature" aria-labelledby="f-typed">
+      <div class="feature-text">
+        <p class="eyebrow">Typed models</p>
+        <h3 id="f-typed">Your Codable models, decoded strictly</h3>
+        <p><code>request.decode(as:context:)</code> and returned models work as before. The request context decides that Swift JSON does the work.</p>
+        <ul class="checks">
+          <li>A number that does not fit the property is an error, not a changed value.</li>
+          <li>A <code>Double</code> still gets the nearest <code>Double</code>. Use an exact body where that matters.</li>
+        </ul>
+        <p class="links"><a href="{{route:documentation/jsonhummingbird/choosingarequestcontext/}}">Choosing a request context</a></p>
+      </div>
+      <div>{{snippet:Routes.swift:router.post("products")}}</div>
+    </article>
+
+    <article class="feature" aria-labelledby="f-schema">
+      <div class="feature-text">
+        <p class="eyebrow">JSON Schema</p>
+        <h3 id="f-schema">Check a body before you use it</h3>
+        <p>Compile a Draft 2020-12 schema once at startup and check each body against it. References are resolved offline; nothing is fetched.</p>
+        <ul class="checks">
+          <li>A body that does not match gets 422.</li>
+          <li>A schema that cannot be evaluated is a server error, never the client's fault.</li>
+        </ul>
+        <p class="links"><a href="{{route:documentation/jsonhummingbird/validatingwithjsonschema/}}">Validating with JSON Schema</a></p>
+      </div>
+      <div>{{snippet:Routes.swift:router.post("products/validated")}}</div>
+    </article>
+
+    <article class="feature" aria-labelledby="f-errors">
+      <div class="feature-text">
+        <p class="eyebrow">Errors and limits</p>
+        <h3 id="f-errors">A bad request is a 4xx, and says little</h3>
+        <p>Whatever is wrong with a body, the client gets a 400, 413 or 422 in the error format of Hummingbird. You do not write that mapping yourself.</p>
+        <ul class="checks">
+          <li>Answers name the problem, never the content of the body or the schema.</li>
+          <li>Parsing, coding, writing and validation each have finite limits.</li>
+        </ul>
+        <p class="links"><a href="{{route:documentation/jsonhummingbird/errorsandlimits/}}">Errors and limits</a></p>
+      </div>
+      <div class="panel scroll" tabindex="0" role="region" aria-label="Status codes">
+        <table class="facts-table">
+          <thead><tr><th scope="col">Problem</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+            <tr><td>Malformed JSON, a repeated key, a parser limit</td><td>400</td></tr>
+            <tr><td>The body does not fit the model</td><td>400</td></tr>
+            <tr><td>The body is over the size limit</td><td>413</td></tr>
+            <tr><td>The body does not match the schema</td><td>422</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section id="gallery" class="band" aria-labelledby="gallery-title">
+  <div class="wrap">
+    <h2 id="gallery-title">Gallery</h2>
+    <p class="section-lead">One small server and nine requests. The site build starts it, sends every request with {{version_text:main}} and stops if an answer changes. Other headers of the answers are left out here.</p>
+    <ul class="jump" aria-label="Gallery examples">
+      <li><a href="#exact">Exact bodies</a></li>
+      <li><a href="#typed">Typed models</a></li>
+      <li><a href="#rejected">Rejected bodies</a></li>
+      <li><a href="#validated">Schema validation</a></li>
+    </ul>
+
+    <article class="example" id="exact" aria-labelledby="exact-title">
+      <h3 id="exact-title">Return a body unchanged in value</h3>
+      <p>The second body has two different keys that look alike: one <code>é</code> is a single scalar, the other is an <code>e</code> with a combining accent. Both survive.</p>
+      <div class="pair"><div>{{snippet:Routes.swift:router.post("echo")}}</div><div>{{request:exact}}{{request:keys}}</div></div>
+      <p class="links"><a href="{{route:documentation/jsonhummingbird/workingwithexactjson/}}">Working with exact JSON</a></p>
+    </article>
+
+    <article class="example" id="typed" aria-labelledby="typed-title">
+      <h3 id="typed-title">Decode a product</h3>
+      <p>The model decides what fits. A price of <code>1e400</code> is valid JSON, but no <code>Double</code> can hold it.</p>
+      <div class="pair"><div>{{snippet:Routes.swift:struct Product}}{{request:typed}}</div><div>{{request:overflow}}{{request:missing}}</div></div>
+      <p class="links"><a href="{{route:documentation/jsonhummingbird/choosingarequestcontext/}}">Choosing a request context</a></p>
+    </article>
+
+    <article class="example" id="rejected" aria-labelledby="rejected-title">
+      <h3 id="rejected-title">Refuse a broken body</h3>
+      <p>Both requests stop before your route sees a value.</p>
+      <div class="pair"><div>{{request:duplicate}}</div><div>{{request:malformed}}</div></div>
+      <p class="links"><a href="{{route:documentation/jsonhummingbird/errorsandlimits/}}">Errors and limits</a></p>
+    </article>
+
+    <article class="example" id="validated" aria-labelledby="validated-title">
+      <h3 id="validated-title">Validate against a schema</h3>
+      <p>The schema asks for a name that is not empty and a price of zero or more.</p>
+      <div class="pair"><div>{{file:product.schema.json}}</div><div>{{request:valid}}{{request:invalid}}</div></div>
+      <p class="links"><a href="{{route:documentation/jsonhummingbird/validatingwithjsonschema/}}">Validating with JSON Schema</a> · <a href="{{tree:main:Examples/HummingbirdServer}}">The complete example server</a></p>
+    </article>
+  </div>
+</section>
+
+<section id="reference" class="band alt" aria-labelledby="reference-title">
+  <div class="wrap">
+    <h2 id="reference-title">Guides and API reference</h2>
+    <p class="section-lead">One library, documented from {{version_text:main}}.</p>
+    {{reference}}
+    <p class="note">On any reference page, press <kbd>/</kbd> to search its symbols and guides.</p>
+  </div>
+</section>
+
+<section id="family" class="band" aria-labelledby="family-title">
+  <div class="wrap">
+    <h2 id="family-title">The Swift JSON family</h2>
+    <p class="section-lead">The adapter is thin: parsing, writing and schemas come from Swift JSON. The Vapor adapter has the same design, names and status codes.</p>
+    {{family}}
+  </div>
+</section>
+</main>
+
+{{footer}}
+</body>
+</html>

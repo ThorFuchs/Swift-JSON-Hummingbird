@@ -6,7 +6,7 @@ Swift-JSON-Hummingbird is maintained by [@ThorFuchs](https://github.com/ThorFuch
 
 | You want to… | Go to |
 |---|---|
-| Learn how to use the adapter | [Documentation](https://thorfuchs.github.io/Swift-JSON-Hummingbird/documentation/jsonhummingbird/) and the [example server](Examples/HummingbirdServer) |
+| Learn how to use the adapter | [Documentation](https://thorfuchs.github.io/Swift-JSON-Hummingbird/) and the [example server](Examples/HummingbirdServer) |
 | Report a bug or propose a feature | [GitHub Issues](https://github.com/ThorFuchs/Swift-JSON-Hummingbird/issues/new/choose) |
 | Report a security problem | Private reporting, see [SECURITY.md](SECURITY.md) |
 | Report a problem in parsing, writing or schema validation that also happens without Hummingbird | [Swift-JSON issues](https://github.com/ThorFuchs/Swift-JSON/issues) |
